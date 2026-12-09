@@ -3,6 +3,8 @@ import { getPayload } from "payload";
 
 import payloadConfig from "@/payload.config";
 
+export const revalidate = 86400;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://aslca.org.br";
 

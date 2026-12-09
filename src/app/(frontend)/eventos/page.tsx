@@ -7,7 +7,7 @@ import { IconCalendar } from "@tabler/icons-react";
 
 import { EventsGrid } from "./_components/events-grid";
 
-export const revalidate = 300; // 5 minutos
+export const revalidate = 86400; // 24h (rede de segurança; o cache é invalidado on-demand ao editar no painel)
 
 export interface EventsSearchParams {
 	search?: string;

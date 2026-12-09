@@ -1,7 +1,9 @@
 "use server";
 
+import { unstable_cache } from "next/cache";
 import { getPayload } from "payload";
 
+import { CMS_CACHE_SECONDS, CMS_CACHE_TAG } from "@/lib/revalidate";
 import { BlogPost, Search } from "@/payload-types";
 import payloadConfig from "@/payload.config";
 
@@ -18,7 +20,7 @@ interface FetchBlogPostsResult {
 	hasMore: boolean;
 }
 
-export async function fetchBlogPosts({
+async function fetchBlogPostsUncached({
 	search,
 	page = 1,
 	perPage = 9,
@@ -86,4 +88,14 @@ export async function fetchBlogPosts({
 			hasMore: page < searchResults.totalPages,
 		};
 	}
+}
+
+// Resultado em cache (por parâmetros); invalidado quando o conteúdo muda no painel.
+const fetchBlogPostsCached = unstable_cache(fetchBlogPostsUncached, ["fetchBlogPosts"], {
+	revalidate: CMS_CACHE_SECONDS,
+	tags: [CMS_CACHE_TAG],
+});
+
+export async function fetchBlogPosts(params: FetchBlogPostsParams): Promise<FetchBlogPostsResult> {
+	return fetchBlogPostsCached(params);
 }

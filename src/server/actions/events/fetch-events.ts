@@ -1,7 +1,9 @@
 "use server";
 
+import { unstable_cache } from "next/cache";
 import { Where, getPayload } from "payload";
 
+import { CMS_CACHE_SECONDS, CMS_CACHE_TAG } from "@/lib/revalidate";
 import { Event } from "@/payload-types";
 import payloadConfig from "@/payload.config";
 
@@ -22,7 +24,7 @@ interface FetchEventsResult {
 	hasMore: boolean;
 }
 
-export async function fetchEvents({
+async function fetchEventsUncached({
 	search,
 	page = 1,
 	perPage = 9,
@@ -98,4 +100,14 @@ export async function fetchEvents({
 			hasMore: page < searchResults.totalPages,
 		};
 	}
+}
+
+// Resultado em cache (por parâmetros); invalidado quando o conteúdo muda no painel.
+const fetchEventsCached = unstable_cache(fetchEventsUncached, ["fetchEvents"], {
+	revalidate: CMS_CACHE_SECONDS,
+	tags: [CMS_CACHE_TAG],
+});
+
+export async function fetchEvents(params: FetchEventsParams): Promise<FetchEventsResult> {
+	return fetchEventsCached(params);
 }

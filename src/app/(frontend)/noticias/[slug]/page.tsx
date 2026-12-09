@@ -12,7 +12,7 @@ import { ShareButton } from "./_components/share-button";
 
 export { generateMetadata } from "./metadata";
 
-export const revalidate = 3600; // 1 hora
+export const revalidate = 86400; // 24h (rede de segurança; o cache é invalidado on-demand ao editar no painel)
 
 export async function generateStaticParams() {
 	const payload = await getPayload({ config: payloadConfig });

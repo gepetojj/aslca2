@@ -1,7 +1,9 @@
 "use server";
 
+import { unstable_cache } from "next/cache";
 import { getPayload } from "payload";
 
+import { CMS_CACHE_SECONDS, CMS_CACHE_TAG } from "@/lib/revalidate";
 import { Academic, Patron } from "@/payload-types";
 import payloadConfig from "@/payload.config";
 
@@ -18,7 +20,7 @@ interface FetchAcademicsResult {
 	hasMore: boolean;
 }
 
-export async function fetchAcademics({
+async function fetchAcademicsUncached({
 	search,
 	page = 1,
 	perPage = 50,
@@ -81,4 +83,14 @@ export async function fetchAcademics({
 		currentPage: page,
 		hasMore: page < results.totalPages,
 	};
+}
+
+// Resultado em cache (por parâmetros); invalidado quando o conteúdo muda no painel.
+const fetchAcademicsCached = unstable_cache(fetchAcademicsUncached, ["fetchAcademics"], {
+	revalidate: CMS_CACHE_SECONDS,
+	tags: [CMS_CACHE_TAG],
+});
+
+export async function fetchAcademics(params: FetchAcademicsParams): Promise<FetchAcademicsResult> {
+	return fetchAcademicsCached(params);
 }

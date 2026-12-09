@@ -7,7 +7,7 @@ import { IconSearch } from "@tabler/icons-react";
 
 import { NewsGrid } from "./_components/news-grid";
 
-export const revalidate = 300; // 5 minutos
+export const revalidate = 86400; // 24h (rede de segurança; o cache é invalidado on-demand ao editar no painel)
 
 export interface NewsSearchParams {
 	search?: string;

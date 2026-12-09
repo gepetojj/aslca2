@@ -1,5 +1,5 @@
 import path from "path";
-import { buildConfig } from "payload";
+import { type CollectionConfig, type GlobalConfig, buildConfig } from "payload";
 import sharp from "sharp";
 import { fileURLToPath } from "url";
 
@@ -20,9 +20,29 @@ import { Patrons } from "./collections/patrons";
 import { Users } from "./collections/users";
 import { Citation } from "./globals/citation";
 import { Gallery } from "./globals/gallery";
+import { revalidateSite } from "./lib/revalidate";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
+
+// Toda alteração/remoção no painel invalida o cache do site (on-demand),
+// permitindo cache longo e mantendo o banco (Neon) suspenso na maior parte do tempo.
+const withCollectionRevalidate = (config: CollectionConfig): CollectionConfig => ({
+	...config,
+	hooks: {
+		...config.hooks,
+		afterChange: [...(config.hooks?.afterChange ?? []), () => revalidateSite()],
+		afterDelete: [...(config.hooks?.afterDelete ?? []), () => revalidateSite()],
+	},
+});
+
+const withGlobalRevalidate = (config: GlobalConfig): GlobalConfig => ({
+	...config,
+	hooks: {
+		...config.hooks,
+		afterChange: [...(config.hooks?.afterChange ?? []), () => revalidateSite()],
+	},
+});
 
 export default buildConfig({
 	admin: {
@@ -38,11 +58,18 @@ export default buildConfig({
 		},
 		user: Users.slug,
 	},
-	collections: [Users, Media, Patrons, Academics, News, BlogPosts, Events, Commendations],
-	globals: [Citation, Gallery],
+	collections: [
+		Users,
+		...[Media, Patrons, Academics, News, BlogPosts, Events, Commendations].map(withCollectionRevalidate),
+	],
+	globals: [Citation, Gallery].map(withGlobalRevalidate),
 	db: vercelPostgresAdapter({
 		pool: {
 			connectionString: process.env.POSTGRES_URL || "",
+			// Fecha conexões ociosas rápido: conexão aberta impede o Neon de suspender (scale-to-zero).
+			max: 3,
+			idleTimeoutMillis: 5_000,
+			allowExitOnIdle: true,
 		},
 	}),
 	editor: lexicalEditor(),
