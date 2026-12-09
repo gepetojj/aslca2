@@ -1,7 +1,9 @@
 "use server";
 
+import { unstable_cache } from "next/cache";
 import { getPayload } from "payload";
 
+import { CMS_CACHE_SECONDS, CMS_CACHE_TAG } from "@/lib/revalidate";
 import { Patron } from "@/payload-types";
 import payloadConfig from "@/payload.config";
 
@@ -18,7 +20,7 @@ interface FetchPatronsResult {
 	hasMore: boolean;
 }
 
-export async function fetchPatrons({
+async function fetchPatronsUncached({
 	search,
 	page = 1,
 	perPage = 20,
@@ -54,4 +56,14 @@ export async function fetchPatrons({
 		currentPage: page,
 		hasMore: page < results.totalPages,
 	};
+}
+
+// Resultado em cache (por parâmetros); invalidado quando o conteúdo muda no painel.
+const fetchPatronsCached = unstable_cache(fetchPatronsUncached, ["fetchPatrons"], {
+	revalidate: CMS_CACHE_SECONDS,
+	tags: [CMS_CACHE_TAG],
+});
+
+export async function fetchPatrons(params: FetchPatronsParams): Promise<FetchPatronsResult> {
+	return fetchPatronsCached(params);
 }

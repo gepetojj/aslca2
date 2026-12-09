@@ -1,7 +1,9 @@
 "use server";
 
+import { unstable_cache } from "next/cache";
 import { getPayload } from "payload";
 
+import { CMS_CACHE_SECONDS, CMS_CACHE_TAG } from "@/lib/revalidate";
 import { News, Search } from "@/payload-types";
 import payloadConfig from "@/payload.config";
 
@@ -18,7 +20,7 @@ interface FetchNewsResult {
 	hasMore: boolean;
 }
 
-export async function fetchNews({ search, page = 1, perPage = 9 }: FetchNewsParams): Promise<FetchNewsResult> {
+async function fetchNewsUncached({ search, page = 1, perPage = 9 }: FetchNewsParams): Promise<FetchNewsResult> {
 	const payload = await getPayload({ config: payloadConfig });
 
 	if (!search) {
@@ -84,4 +86,14 @@ export async function fetchNews({ search, page = 1, perPage = 9 }: FetchNewsPara
 			hasMore: page < searchResults.totalPages,
 		};
 	}
+}
+
+// Resultado em cache (por parâmetros); invalidado quando o conteúdo muda no painel.
+const fetchNewsCached = unstable_cache(fetchNewsUncached, ["fetchNews"], {
+	revalidate: CMS_CACHE_SECONDS,
+	tags: [CMS_CACHE_TAG],
+});
+
+export async function fetchNews(params: FetchNewsParams): Promise<FetchNewsResult> {
+	return fetchNewsCached(params);
 }

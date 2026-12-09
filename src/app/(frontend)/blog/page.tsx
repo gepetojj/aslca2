@@ -7,7 +7,7 @@ import { IconSearch } from "@tabler/icons-react";
 
 import { PostsGrid } from "./_components/posts-grid";
 
-export const revalidate = 300; // 5 minutos
+export const revalidate = 86400; // 24h (rede de segurança; o cache é invalidado on-demand ao editar no painel)
 
 export interface BlogSearchParams {
 	search?: string;

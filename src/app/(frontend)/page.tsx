@@ -14,7 +14,7 @@ import logo from "../../../public/logo.webp";
 import { LatestBlogPost } from "./_components/latest-blog-post";
 import { LatestNews } from "./_components/latest-news";
 
-export const revalidate = 300; // 5 minutos
+export const revalidate = 86400; // 24h (rede de segurança; o cache é invalidado on-demand ao editar no painel)
 
 export default async function HomePage() {
 	const payload = await getPayload({ config: payloadConfig });

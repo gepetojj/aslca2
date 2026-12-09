@@ -1,7 +1,9 @@
 "use server";
 
+import { unstable_cache } from "next/cache";
 import { getPayload } from "payload";
 
+import { CMS_CACHE_SECONDS, CMS_CACHE_TAG } from "@/lib/revalidate";
 import { Commendation, Search } from "@/payload-types";
 import payloadConfig from "@/payload.config";
 
@@ -19,7 +21,7 @@ interface FetchCommendationsResult {
 	hasMore: boolean;
 }
 
-export async function fetchCommendations({
+async function fetchCommendationsUncached({
 	search,
 	type,
 	page = 1,
@@ -96,4 +98,14 @@ export async function fetchCommendations({
 			hasMore: page < searchResults.totalPages,
 		};
 	}
+}
+
+// Resultado em cache (por parâmetros); invalidado quando o conteúdo muda no painel.
+const fetchCommendationsCached = unstable_cache(fetchCommendationsUncached, ["fetchCommendations"], {
+	revalidate: CMS_CACHE_SECONDS,
+	tags: [CMS_CACHE_TAG],
+});
+
+export async function fetchCommendations(params: FetchCommendationsParams): Promise<FetchCommendationsResult> {
+	return fetchCommendationsCached(params);
 }
